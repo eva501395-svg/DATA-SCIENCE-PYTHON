@@ -1,0 +1,277 @@
+---
+title: "MACHINE LEARNING ASSIGMENT"
+author: "Eva Nyawira Ndiritu"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, comment = NA, message = FALSE, warning = FALSE,
+                      fig.width = 7, fig.height = 5, fig.align = "center")
+```
+
+### **Set up Working Directory**
+
+```{r}
+setwd("~/R data science")
+```
+
+
+
+
+## **1. Setup and Libraries**
+
+```{r}
+# Install required packages (uncomment if not already installed)
+install.packages(c("tidyverse", "caret", "pROC", "randomForest", "e1071", "kknn", "rpart", "corrplot", "gridExtra"))
+
+# Load libraries
+library(tidyverse)
+library(caret)
+library(pROC)
+library(randomForest)
+library(e1071)
+library(kknn)
+library(rpart)
+library(corrplot)
+library(gridExtra)
+
+```
+
+
+## **1. Data Importation and Cleaning**
+
+```{r}
+# 1. Data Importation and Cleaning
+# Load the dataset (ensure the file is in your working directory)
+data <- read.csv("htn_dat (1).csv")
+
+# Inspect data structure and check for missing values
+str(data)
+colSums(is.na(data))
+
+# Remove irrelevant columns (ID, survival metrics, event, IPW weight, and redundant SBP_ge120)
+cols_to_remove <- c("ID", "survtime", "event", "IPW_weight", "SBP_ge120")
+data <- data %>% select(-all_of(cols_to_remove))
+
+# Convert categorical variables to factors
+factor_cols <- c("married", "male.gender", "adv_HIV", "arv_naive", "urban.clinic")
+data <- data %>% mutate(across(all_of(factor_cols), as.factor))
+
+# Impute missing values in numeric variables with the median
+# and categorical variables with the mode
+for(col in names(data)) {
+  if(any(is.na(data[[col]]))) {
+    if(is.numeric(data[[col]])) {
+      data[[col]][is.na(data[[col]])] <- median(data[[col]], na.rm = TRUE)
+    } else if(is.factor(data[[col]])) {
+      mode_val <- names(sort(table(data[[col]]), decreasing = TRUE))[1]
+      data[[col]][is.na(data[[col]])] <- mode_val
+    }
+  }
+}
+
+# Verify no NAs remain
+cat("Remaining NAs:", sum(is.na(data)), "\n")
+```
+
+## **2. Data Preprocessing and Target Variable Creation**
+
+
+```{r}
+# 2. Data Preprocessing and Target Variable Creation
+# Create Target Variable: Hypertension (SBP >= 140 OR DBP >= 90)
+# FIX: Use "Yes" and "No" instead of "1" and "0" to satisfy caret's naming rules
+data <- data %>%
+  mutate(Hypertension = as.factor(ifelse(SBP >= 140 | DBP >= 90, "Yes", "No")))
+
+# Check class imbalance
+print(table(data$Hypertension))
+
+# Separate predictors (X) and target (y)
+X <- data %>% select(-Hypertension)
+y <- data$Hypertension
+
+# Apply feature scaling/standardization (crucial for KNN and SVM)
+preproc <- preProcess(X, method = c("center", "scale"))
+X_processed <- predict(preproc, X)
+
+# Combine back into a single dataframe
+data_processed <- cbind(X_processed, Hypertension = y)
+```
+## **3. Data Visualization (EDA)**
+```{r}
+# 3. Data Visualization (EDA)
+# Histograms for continuous features
+p1 <- data_processed %>%
+  select(SBP, DBP, BMI, age) %>%
+  pivot_longer(everything()) %>%
+  ggplot(aes(x = value)) +
+  geom_histogram(bins = 30, fill = "skyblue", color = "black", alpha = 0.7) +
+  facet_wrap(~ name, scales = "free_x") +
+  theme_minimal() +
+  ggtitle("Distribution of Continuous Features")
+
+# Correlation Heatmap
+cor_data <- data_processed %>% select(where(is.numeric))
+cor_matrix <- cor(cor_data, use = "complete.obs")
+corrplot(cor_matrix, method = "color", type = "upper", tl.col = "black", 
+         title = "Correlation Heatmap of Continuous Variables", mar = c(0,0,2,0))
+
+# Boxplots of key predictors by Hypertension Status
+p2 <- data_processed %>%
+  select(SBP, DBP, BMI, Hypertension) %>%
+  pivot_longer(cols = c(SBP, DBP, BMI)) %>%
+  ggplot(aes(x = Hypertension, y = value, fill = Hypertension)) +
+  geom_boxplot(alpha = 0.7) +
+  facet_wrap(~ name, scales = "free_y") +
+  theme_minimal() +
+  ggtitle("Key Predictors vs Hypertension Status")
+
+print(p1)
+print(p2)
+```
+
+
+
+### **Step 4: Data Partitioning**
+
+```{r}
+# 4. Data Partitioning
+set.seed(123)
+# Stratified 80/20 split
+train_index <- createDataPartition(data_processed$Hypertension, p = 0.8, list = FALSE)
+train_data <- data_processed[train_index, ]
+test_data  <- data_processed[-train_index, ]
+
+# Verify stratification
+cat("Training Proportions:\n")
+print(prop.table(table(train_data$Hypertension)))
+cat("Testing Proportions:\n")
+print(prop.table(table(test_data$Hypertension)))
+```
+## **5 & 6. Model Training and Parameter Tuning**
+
+```{r}
+# 5 & 6. Model Training and Parameter Tuning
+# Set up 5-fold Cross-Validation with Up-Sampling to handle class imbalance
+ctrl <- trainControl(
+  method = "cv", 
+  number = 5, 
+  classProbs = TRUE, 
+  summaryFunction = twoClassSummary,
+  sampling = "up" # Upsamples minority class in each CV fold to address imbalance
+)
+
+# a. Logistic Regression (Baseline)
+set.seed(123)
+model_glm <- train(Hypertension ~ ., data = train_data, method = "glm", 
+                   family = "binomial", trControl = ctrl, metric = "ROC")
+
+# b. K-Nearest Neighbors (KNN)
+set.seed(123)
+model_knn <- train(Hypertension ~ ., data = train_data, method = "knn", 
+                   tuneGrid = expand.grid(k = seq(3, 15, by = 2)), 
+                   trControl = ctrl, metric = "ROC")
+
+# c. Support Vector Machine (SVM) - Radial Kernel
+set.seed(123)
+model_svm <- train(Hypertension ~ ., data = train_data, method = "svmRadial", 
+                   tuneLength = 5, trControl = ctrl, metric = "ROC")
+
+# d. Decision Tree (CART)
+set.seed(123)
+model_cart <- train(Hypertension ~ ., data = train_data, method = "rpart", 
+                    tuneGrid = expand.grid(cp = c(0.001, 0.01, 0.05, 0.1)), 
+                    trControl = ctrl, metric = "ROC")
+
+# e. Random Forest
+set.seed(123)
+model_rf <- train(Hypertension ~ ., data = train_data, method = "rf", 
+                  tuneGrid = expand.grid(mtry = c(2, 4, 6)), ntree = 500,
+                  trControl = ctrl, metric = "ROC")
+
+```
+
+
+### **Step 7: Choosing the Best Model**
+
+```{r}
+# 7. Choosing the Best Model
+# Compare Resampling Results
+results <- resamples(list(
+  LogisticRegression = model_glm, KNN = model_knn, SVM = model_svm,
+  DecisionTree = model_cart, RandomForest = model_rf
+))
+summary(results)
+dotplot(results, main = "Model Comparison via Cross-Validation")
+
+# Function to extract test set metrics
+get_test_metrics <- function(model, test_data, model_name) {
+  preds <- predict(model, test_data)
+  
+  # FIX: Extract the probability column for "Yes" 
+  probs <- predict(model, test_data, type = "prob")[, "Yes"] 
+  
+  # FIX: Set levels to "No" (control) and "Yes" (case)
+  roc_obj <- roc(test_data$Hypertension, probs, levels = c("No", "Yes"), quiet = TRUE) 
+  
+  # FIX: Set the positive class to "Yes"
+  cm <- confusionMatrix(preds, test_data$Hypertension, positive = "Yes") 
+  
+  data.frame(
+    Model = model_name,
+    Accuracy = round(cm$overall["Accuracy"], 4),
+    Precision = round(cm$byClass["Pos Pred Value"], 4),
+    Recall = round(cm$byClass["Sensitivity"], 4), # Crucial for Healthcare
+    F1_Score = round(cm$byClass["F1"], 4),
+    ROC_AUC = round(auc(roc_obj), 4)
+  )
+}
+
+# Evaluate all models on the Test Set
+metrics_df <- bind_rows(
+  get_test_metrics(model_glm, test_data, "Logistic Regression"),
+  get_test_metrics(model_knn, test_data, "KNN"),
+  get_test_metrics(model_svm, test_data, "SVM"),
+  get_test_metrics(model_cart, test_data, "Decision Tree"),
+  get_test_metrics(model_rf, test_data, "Random Forest")
+)
+print(metrics_df)
+
+```
+## **Corrected Step 8: Prediction using the Best Model**
+
+```{r}
+# 8. Prediction using the Best Model
+best_model <- model_rf # Change to model_svm or model_glm if they have higher Recall/ROC
+
+# Generate predictions and probabilities
+preds_best <- predict(best_model, test_data)
+probs_best <- predict(best_model, test_data, type = "prob")[, "Yes"]
+
+# Confusion Matrix
+cm_best <- confusionMatrix(preds_best, test_data$Hypertension, positive = "Yes")
+print(cm_best)
+
+# Fourfold plot (Removed 'standardize = TRUE' to fix the argument error)
+fourfoldplot(cm_best$table, color = c("lightblue", "pink"), 
+             main = "Confusion Matrix - Best Model")
+
+# ROC Curve
+roc_best <- roc(test_data$Hypertension, probs_best, levels = c("No", "Yes"), quiet = TRUE)
+plot(roc_best, main = "ROC Curve - Best Model", col = "blue", lwd = 2, print.auc = TRUE)
+abline(a = 0, b = 1, lty = 2, col = "red")
+
+# Feature Importance (Specific to Tree-Based Models)
+imp <- varImp(best_model)
+plot(imp, main = "Feature Importance - Random Forest", top = 10, col = "steelblue")
+
+
+```
+
+
+
+
+
