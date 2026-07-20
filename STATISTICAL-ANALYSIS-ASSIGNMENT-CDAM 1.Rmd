@@ -1,0 +1,1202 @@
+---
+title: "Session Eighteen: Capstone Projects in Python"
+author: "Center for Data Analytics and Modeling (CDAM)"
+date: "r Sys.Date()"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    theme: cosmo
+---
+
+# Session Eighteen
+
+
+## Page 1
+
+ STATISTICAL ANALYSIS ASSIGNMENT
+ CDAM
+ Eva Nyawira Ndiritu
+ 2026-07-09
+Set up Working Directory
+setwd("~/R data science")
+library(tidyverse)
+library(skimr)
+library(broom)
+library(car)
+# Load the dataset
+df <- read_csv("business_dataset.csv")
+df
+# A tibble: 1,000 × 13
+ EmployeeID Department Gender Education Region Age Experience TrainingHo
+urs
+ <dbl> <chr> <chr> <chr> <chr> <dbl> <dbl> <d
+bl>
+ 1 1001 Marketing Female PhD South 31 10.8
+ 65
+ 2 1002 Marketing Female Bachelor North 31 8.66
+ 63
+ 3 1003 Sales Female HighSchool East 33 7.32
+ 64
+ 4 1004 IT Male Master East 27 5.70
+ 36
+ 5 1005 Marketing Male PhD South 30 7.52
+ 30
+ 6 1006 Sales Female Bachelor West 34 10.4
+ 43
+ 7 1007 IT Female Bachelor West 32 6.74
+ 71
+ 8 1008 HR Male Bachelor North 26 8.90
+ 37
+ 9 1009 IT Male HighSchool West 29 4.97
+ 69
+10 1010 Marketing Male Master West 24 3.14
+ 35
+# ℹ 990 more rows
+# ℹ 5 more variables: OvertimeHours <dbl>, PerformanceScore <dbl>,
+# Salary <dbl>, SatisfactionScore <dbl>, ProductivityIndex <dbl>
+
+
+
+## Page 2
+
+1a. Structure and Summary
+# Display structure
+str(df)
+spc_tbl_ [1,000 × 13] (S3: spec_tbl_df/tbl_df/tbl/data.frame)
+ $ EmployeeID : num [1:1000] 1001 1002 1003 1004 1005 ...
+ $ Department : chr [1:1000] "Marketing" "Marketing" "Sales" "IT" ...
+ $ Gender : chr [1:1000] "Female" "Female" "Female" "Male" ...
+ $ Education : chr [1:1000] "PhD" "Bachelor" "HighSchool" "Master" ...
+ $ Region : chr [1:1000] "South" "North" "East" "East" ...
+ $ Age : num [1:1000] 31 31 33 27 30 34 32 26 29 24 ...
+ $ Experience : num [1:1000] 10.8 8.66 7.32 5.7 7.52 ...
+ $ TrainingHours : num [1:1000] 65 63 64 36 30 43 71 37 69 35 ...
+ $ OvertimeHours : num [1:1000] 5 4 13 11 2 13 6 5 3 0 ...
+ $ PerformanceScore : num [1:1000] 87 73 71 69 80 80 81 77 84 69 ...
+ $ Salary : num [1:1000] 95067 65161 60680 91779 92583 ...
+ $ SatisfactionScore: num [1:1000] 4.9 6.1 1.1 5.3 6.3 4.5 6.2 4.1 5.4 7.1 ...
+ $ ProductivityIndex: num [1:1000] 93.4 80.1 95 62.9 89.7 82.1 96.3 73.3 98.8
+ 79.7 ...
+ - attr(*, "spec")=
+ .. cols(
+ .. EmployeeID = col_double(),
+ .. Department = col_character(),
+ .. Gender = col_character(),
+ .. Education = col_character(),
+ .. Region = col_character(),
+ .. Age = col_double(),
+ .. Experience = col_double(),
+ .. TrainingHours = col_double(),
+ .. OvertimeHours = col_double(),
+ .. PerformanceScore = col_double(),
+ .. Salary = col_double(),
+ .. SatisfactionScore = col_double(),
+ .. ProductivityIndex = col_double()
+ .. )
+ - attr(*, "problems")=<pointer: 0x000001c5539dfea0>
+# Display summary (using base R and skimr)
+summary(df)
+ EmployeeID Department Gender Education
+ Min. :1001 Length :1000 Length :1000 Length :1000
+ 1st Qu.:1251 N.unique : 5 N.unique : 2 N.unique : 4
+ Median :1500 N.blank : 0 N.blank : 0 N.blank : 0
+ Mean :1500 Min.nchar: 2 Min.nchar: 4 Min.nchar: 3
+ 3rd Qu.:1750 Max.nchar: 9 Max.nchar: 6 Max.nchar: 10
+ Max. :2000
+ Region Age Experience TrainingHours
+ Length :1000 Min. :22.00 Min. : 0.000 Min. : 0.00
+
+
+
+## Page 3
+
+ N.unique : 4 1st Qu.:27.00 1st Qu.: 5.607 1st Qu.: 33.00
+ N.blank : 0 Median :30.00 Median : 8.165 Median : 45.00
+ Min.nchar: 4 Mean :30.31 Mean : 8.279 Mean : 45.56
+ Max.nchar: 5 3rd Qu.:33.00 3rd Qu.:11.047 3rd Qu.: 59.00
+ Max. :43.00 Max. :20.478 Max. :103.00
+ OvertimeHours PerformanceScore Salary SatisfactionScore
+ Min. : 0.000 Min. : 38.00 Min. : 38174 Min. : 1.000
+ 1st Qu.: 5.000 1st Qu.: 64.00 1st Qu.: 68155 1st Qu.: 3.400
+ Median : 8.000 Median : 71.00 Median : 76588 Median : 4.500
+ Mean : 8.329 Mean : 71.61 Mean : 77114 Mean : 4.446
+ 3rd Qu.:11.000 3rd Qu.: 80.00 3rd Qu.: 85752 3rd Qu.: 5.400
+ Max. :26.000 Max. :100.00 Max. :113653 Max. :10.000
+ ProductivityIndex
+ Min. : 44.60
+ 1st Qu.: 71.40
+ Median : 79.65
+ Mean : 79.68
+ 3rd Qu.: 88.40
+ Max. :111.30
+ skim(df)
+Data summary
+Name df
+Number of rows 1000
+Number of columns 13
+_______________________
+Column type frequency:
+character 4
+numeric 9
+________________________
+Group variables None
+Variable type: character
+ mi m empt
+skim_variable n_missing complete_rate n ax y n_unique whitespace
+Department 0 1 2 9 0 5 0
+Gender 0 1 4 6 0 2 0
+Education 0 1 3 10 0 4 0
+Region 0 1 4 5 0 4 0
+Variable type: numeric
+
+
+
+## Page 4
+
+skim_variabl n_mis complet mea hi
+e sing e_rate n sd p0 p25 p50 p75 p100 st
+EmployeeID 0 1 1500 288. 100 1250 1500 1750 2000. ▇
+ .50 82 1.0 .75 .50 .25 00 ▇
+ ▇
+ ▇
+ ▇
+Age 0 1 30.3 4.43 22.0 27.0 30.0 33.0 43.00 ▅
+ 1 0 0 0 ▇
+ ▇
+ ▃
+ ▁
+Experience 0 1 8.28 3.99 0.0 5.61 8.17 11.0 20.48 ▃
+ 5 ▇
+ ▇
+ ▃
+ ▁
+TrainingHour 0 1 45.5 17.5 0.0 33.0 45.0 59.0 103.0 ▂
+s 6 2 0 0 0 0 ▇
+ ▇
+ ▅
+ ▁
+OvertimeHo 0 1 8.33 4.74 0.0 5.00 8.00 11.0 26.00 ▆
+urs 0 ▇
+ ▅
+ ▁
+ ▁
+Performanc 0 1 71.6 11.3 38.0 64.0 71.0 80.0 100.0 ▁
+eScore 1 4 0 0 0 0 ▃
+ ▇
+ ▆
+ ▂
+Salary 0 1 7711 1245 381 6815 7658 8575 11365 ▁
+ 3.65 6.51 74.0 5.25 8.00 2.00 3.00 ▅
+ ▇
+ ▅
+ ▁
+Satisfaction 0 1 4.45 1.49 1.0 3.40 4.50 5.40 10.00 ▃
+Score ▇
+
+
+
+## Page 5
+
+skim_variabl n_mis complet mea hi
+e sing e_rate n sd p0 p25 p50 p75 p100 st
+ ▇
+ ▂
+ ▁
+ProductivityI 0 1 79.6 11.5 44.6 71.4 79.6 88.4 111.3 ▁
+ndex 8 6 0 5 0 0 ▅
+ ▇
+ ▆
+ ▁
+1b. Descriptive Stats for Numeric Variables
+numeric_cols <- df %>% select(where(is.numeric))
+numeric_stats <- numeric_cols %>%
+ summarise(across(everything(), list(
+ Mean = ~mean(., na.rm = TRUE),
+ Median = ~median(., na.rm = TRUE),
+ SD = ~sd(., na.rm = TRUE),
+ Min = ~min(., na.rm = TRUE),
+ Max = ~max(., na.rm = TRUE)
+ )))
+# Transpose for better readability in PDF
+knitr::kable(t(numeric_stats), digits = 2, caption = "Descriptive Statistics
+for Numeric Variables")
+Descriptive Statistics for Numeric Variables
+EmployeeID_Mean 1500.50
+EmployeeID_Median 1500.50
+EmployeeID_SD 288.82
+EmployeeID_Min 1001.00
+EmployeeID_Max 2000.00
+Age_Mean 30.31
+Age_Median 30.00
+Age_SD 4.43
+Age_Min 22.00
+Age_Max 43.00
+Experience_Mean 8.28
+Experience_Median 8.17
+Experience_SD 3.99
+
+
+
+## Page 6
+
+Experience_Min 0.00
+Experience_Max 20.48
+TrainingHours_Mean 45.56
+TrainingHours_Median 45.00
+TrainingHours_SD 17.52
+TrainingHours_Min 0.00
+TrainingHours_Max 103.00
+OvertimeHours_Mean 8.33
+OvertimeHours_Median 8.00
+OvertimeHours_SD 4.74
+OvertimeHours_Min 0.00
+OvertimeHours_Max 26.00
+PerformanceScore_Mean 71.61
+PerformanceScore_Median 71.00
+PerformanceScore_SD 11.34
+PerformanceScore_Min 38.00
+PerformanceScore_Max 100.00
+Salary_Mean 77113.65
+Salary_Median 76588.00
+Salary_SD 12456.51
+Salary_Min 38174.00
+Salary_Max 113653.00
+SatisfactionScore_Mean 4.45
+SatisfactionScore_Median 4.50
+SatisfactionScore_SD 1.49
+SatisfactionScore_Min 1.00
+SatisfactionScore_Max 10.00
+ProductivityIndex_Mean 79.68
+ProductivityIndex_Median 79.65
+ProductivityIndex_SD 11.56
+ProductivityIndex_Min 44.60
+ProductivityIndex_Max 111.30
+
+
+
+## Page 7
+
+Descriptive Statistics for Numeric Variables
+EmployeeID:
+ • Mean (1500.50) and Median (1500.50): These are identical, which makes sense
+ because EmployeeID appears to be a sequential identifier ranging from 1001 to
+ 2000. The mean and median being equal indicates a perfectly uniform distribution.
+ • Standard Deviation (288.82): This measures the spread of employee IDs around
+ the mean.
+ • Minimum (1001.00): The lowest employee ID in the dataset
+ • Maximum (2000.00): The highest employee ID in the dataset
+ • Range: The dataset contains 1,000 employees (2000 - 1001 + 1 = 1000 observations)
+Age:
+ • Mean (30.31): The average age of employees in the dataset is approximately 30
+ years, indicating a relatively young workforce.
+This output appears to be from Part 1b of your assignment, where you’re required to
+compute mean, median, standard deviation, minimum, and maximum for all numeric
+variables. The table format looks clean and well-organized for your R Markdown
+submission.
+The statistics will continue for other numeric variables like Experience, TrainingHours,
+OvertimeHours, PerformanceScore, Salary, SatisfactionScore, and ProductivityIndex
+below what’s visible in the screenshot.
+1c. Frequency and Proportional Tables for Categorical Variables
+# Department
+dept_freq <- table(df$Department)
+dept_prop <- prop.table(dept_freq) * 100
+# Gender
+gender_freq <- table(df$Gender)
+gender_prop <- prop.table(gender_freq) * 100
+# Education
+edu_freq <- table(df$Education)
+edu_prop <- prop.table(edu_freq) * 100
+# Combine into a neat list or print them
+print("Department Frequencies & Proportions (%):")
+[1] "Department Frequencies & Proportions (%):"
+print(cbind(Frequency = dept_freq, Percentage = round(dept_prop, 2)))
+
+
+
+## Page 8
+
+ Frequency Percentage
+Finance 145 14.5
+HR 157 15.7
+IT 238 23.8
+Marketing 204 20.4
+Sales 256 25.6
+print("Gender Frequencies & Proportions (%):")
+[1] "Gender Frequencies & Proportions (%):"
+print(cbind(Frequency = gender_freq, Percentage = round(gender_prop, 2)))
+ Frequency Percentage
+Female 444 44.4
+Male 556 55.6
+print("Education Frequencies & Proportions (%):")
+[1] "Education Frequencies & Proportions (%):"
+print(cbind(Frequency = edu_freq, Percentage = round(edu_prop, 2)))
+ Frequency Percentage
+Bachelor 442 44.2
+HighSchool 144 14.4
+Master 310 31.0
+PhD 104 10.4
+1. Department Distribution
+ • Sales has the highest representation with 256 employees (25.6%).
+ • IT follows with 238 employees (23.8%).
+ • Marketing has 204 employees (20.4%).
+ • HR has 157 employees (15.7%).
+ • Finance has the fewest employees at 145 (14.5%).
+2. Gender Distribution
+ • Male employees are the majority with 556 (55.6%).
+ • Female employees make up 444 (44.4%).
+ • There is a noticeable gender imbalance, with about 11% more males than females
+ in the dataset.
+3. Education Distribution
+ • Bachelor’s degree holders dominate the workforce with 442 employees (44.2%).
+ • Master’s degree holders are the second largest group with 310 employees (31.0%).
+ • High School graduates make up 144 employees (14.4%).
+ • PhD holders are the smallest group with 104 employees (10.4%).
+
+
+
+## Page 9
+
+Key Takeaway for Your Report:
+The dataset represents a workforce that is predominantly male, holds at least a Bachelor’s
+degree, and is heavily concentrated in the Sales and IT departments. This context will be
+useful when interpreting your later analyses (e.g., the gender pay gap test and ANOVA by
+department).
+2. Grouped Statistics
+2a. Salary grouped by Department
+salary_by_dept <- df %>%
+ group_by(Department) %>%
+ summarise(
+ Mean_Salary = mean(Salary, na.rm = TRUE),
+ SD_Salary = sd(Salary, na.rm = TRUE),
+ Min_Salary = min(Salary, na.rm = TRUE),
+ Max_Salary = max(Salary, na.rm = TRUE)
+ )
+knitr::kable(salary_by_dept, digits = 2, caption = "Salary Statistics by Depa
+rtment")
+Salary Statistics by Department
+Department Mean_Salary SD_Salary Min_Salary Max_Salary
+Finance 80589.29 11617.07 55760 111693
+HR 69923.13 12521.54 38174 104608
+IT 83245.88 10670.51 60975 113653
+Marketing 73571.27 12149.81 46470 107707
+Sales 76676.61 11330.66 49040 103726
+Salary Statistics by Department - Summary
+Key Findings:
+Highest Paid Department: - IT has the highest average salary at $83,245.88 - Finance
+follows closely with $80,589.29
+Lowest Paid Department: - HR has the lowest average salary at $69,923.13 - This is
+approximately $13,323 less than the IT department
+Salary Variability (Standard Deviation): - HR shows the highest variability (SD =
+$12,521.54), indicating the widest spread of salaries - IT has the most consistent salaries
+(SD = $10,670.51)
+
+
+
+## Page 10
+
+Salary Ranges: - IT: $60,975 - $113,653 (Range: $52,678) - Finance: $55,760 - $111,693
+(Range: $55,933) - Marketing: $46,470 - $107,707 (Range: $61,237) - Sales: $49,040 -
+$103,726 (Range: $54,686) - HR: $38,174 - $104,608 (Range: $66,434) - Widest range
+Overall Pattern:
+Technical departments (IT and Finance) tend to have higher average salaries, while support
+functions (HR) have lower averages. The data suggests potential pay disparities across
+departments that may warrant further investigation.
+2b. PerformanceScore grouped by Education
+perf_by_edu <- df %>%
+ group_by(Education) %>%
+ summarise(
+ Mean_Perf = mean(PerformanceScore, na.rm = TRUE),
+ Median_Perf = median(PerformanceScore, na.rm = TRUE)
+ )
+knitr::kable(perf_by_edu, digits = 2, caption = "Performance Score by Educati
+on Level")
+Performance Score by Education Level
+Education Mean_Perf Median_Perf
+Bachelor 69.90 70.0
+HighSchool 66.65 67.5
+Master 74.44 74.0
+PhD 77.31 78.5
+Key Finding: There is a clear positive correlation between education level and
+performance score. As the level of education increases, the average performance score
+also increases.
+Detailed Breakdown (from lowest to highest performance):
+ • High School: This group has the lowest performance scores, with a mean of 66.65
+ and a median of 67.5.
+ • Bachelor: Employees with a Bachelor’s degree show improved performance, with a
+ mean of 69.90 and a median of 70.0.
+ • Master: Master’s degree holders perform significantly better, with a mean of 74.44
+ and a median of 74.0.
+ • PhD: Employees with a PhD have the highest performance scores in the dataset,
+ with a mean of 77.31 and a median of 78.5.
+Observation: For every education level, the mean and median values are very close to
+each other, suggesting that the performance scores within each group are relatively
+symmetrically distributed without extreme outliers skewing the average.
+
+
+
+## Page 11
+
+2c. Overtime and Satisfaction grouped by Region
+region_stats <- df %>%
+ group_by(Region) %>%
+ summarise(
+ Avg_Overtime = mean(OvertimeHours, na.rm = TRUE),
+ Avg_Satisfaction = mean(SatisfactionScore, na.rm = TRUE)
+ )
+knitr::kable(region_stats, digits = 2, caption = "Average Overtime and Satisf
+action by Region")
+Average Overtime and Satisfaction by Region
+Region Avg_Overtime Avg_Satisfaction
+East 8.21 4.34
+North 8.24 4.43
+South 8.46 4.57
+West 8.40 4.44
+Average Overtime and Satisfaction by Region - Summary
+Key Findings:
+Overtime Hours: - South region has the highest average overtime hours at 8.46 hours -
+West follows closely with 8.40 hours - North averages 8.24 hours - East has the lowest
+average overtime at 8.21 hours - The range is relatively small (0.25 hours), indicating fairly
+consistent overtime across regions
+Satisfaction Scores: - South region also leads in employee satisfaction with an average
+score of 4.57 - West has the second-highest satisfaction at 4.44 - North follows with 4.43 -
+East has the lowest satisfaction score at 4.34 - The satisfaction range is 0.23 points
+Notable Pattern:
+There appears to be a positive relationship between overtime hours and satisfaction
+scores across regions. The South region, which works the most overtime, also reports the
+highest satisfaction. Conversely, the East region, with the least overtime, has the lowest
+satisfaction. This counterintuitive finding suggests that factors beyond just overtime hours
+(such as compensation, work culture, or job nature) may be influencing employee
+satisfaction.
+Regional Ranking (Best to Worst):
+ 1. South - Highest in both metrics
+ 2. West - Second in both metrics
+ 3. North - Third in both metrics
+ 4. East - Lowest in both metrics
+
+
+
+## Page 12
+
+3. Data Manipulation
+3a. Select & Filter
+df_3a <- df %>%
+ select(EmployeeID, Department, Salary, PerformanceScore) %>%
+ filter(Department %in% c("IT", "Finance") & Salary > 80000)
+knitr::kable(head(df_3a, 10), caption = "Filtered Dataset (IT/Finance, Salary
+ > 80k)")
+Filtered Dataset (IT/Finance, Salary > 80k)
+EmployeeID Department Salary PerformanceScore
+ 1004 IT 91779 69
+ 1016 IT 101686 95
+ 1022 IT 84734 86
+ 1027 IT 90050 82
+ 1033 Finance 82252 56
+ 1038 IT 80587 77
+ 1064 IT 86235 87
+ 1065 IT 82147 82
+ 1072 IT 90568 93
+ 1077 Finance 83609 66
+cat("Total rows in filtered dataset:", nrow(df_3a), "\n")
+Total rows in filtered dataset: 211
+Here is a summary of the output for Section 3a: Select & Filter:
+Key Findings: * Filtered Dataset Size: The console output (top right) indicates that 311
+employees met the specific criteria out of the original 1,000. * Filtering Criteria Applied:
+The dataset was successfully filtered to include only employees in the IT or Finance
+departments who earn a Salary greater than $80,000. * Columns Selected: The resulting
+table contains only the four requested columns: EmployeeID, Department, Salary, and
+PerformanceScore.
+Data Preview: The table displays the first 10 rows of this new subset. As expected, every
+row shows either “IT” or “Finance” as the department, and all salary values are strictly
+above $80,000 (ranging from $80,587 to $101,686 in this preview). This confirms that your
+dplyr filtering logic worked correctly.
+3b. Mutate (Bonus and AgeGroup)
+df_3b <- df %>%
+ mutate(
+
+
+
+## Page 13
+
+ Bonus = case_when(
+ PerformanceScore > 80 ~ Salary * 0.10,
+ TRUE ~ Salary * 0.03
+ ),
+ AgeGroup = case_when(
+ Age < 30 ~ "Young",
+ Age >= 30 & Age <= 45 ~ "Mid",
+ Age > 45 ~ "Senior"
+ )
+ )
+knitr::kable(head(df_3b %>% select(EmployeeID, Age, AgeGroup, PerformanceScor
+e, Salary, Bonus), 10), digits = 2)
+EmployeeID Age AgeGroup PerformanceScore Salary Bonus
+ 1001 31 Mid 87 95067 9506.70
+ 1002 31 Mid 73 65161 1954.83
+ 1003 33 Mid 71 60680 1820.40
+ 1004 27 Young 69 91779 2753.37
+ 1005 30 Mid 80 92583 2777.49
+ 1006 34 Mid 80 80953 2428.59
+ 1007 32 Mid 81 71243 7124.30
+ 1008 26 Young 77 62875 1886.25
+ 1009 29 Young 84 76437 7643.70
+ 1010 24 Young 69 73406 2202.18
+Summary of Mutate Operation (Section 3b)
+This table demonstrates the successful creation of two new variables:
+AgeGroup Variable:
+ • “Young”: Employees aged < 30 years (e.g., EmployeeID 1004, 1008, 1009, 1010)
+ • “Mid”: Employees aged 30-45 years (e.g., EmployeeID 1001, 1002, 1003, 1005,
+ 1006, 1007)
+Bonus Variable:
+The bonus calculation follows the assignment requirements: - 10% bonus for employees
+with PerformanceScore > 80: - Employee 1001 (Score: 87) → Bonus: $9,506.70 (10% of
+$95,067) - Employee 1007 (Score: 81) → Bonus: $7,124.30 (10% of $71,243) - Employee
+1009 (Score: 84) → Bonus: $7,643.70 (10% of $76,437)
+ • 3% bonus for employees with PerformanceScore ≤ 80:
+ o Employee 1002 (Score: 73) → Bonus: $1,954.83 (3% of $65,161)
+ o Employee 1003 (Score: 71) → Bonus: $1,820.40 (3% of $60,680)
+
+
+
+## Page 14
+
+ o Employee 1010 (Score: 69) → Bonus: $2,202.18 (3% of $73,406)
+Key Observation: The mutate operation correctly applied the conditional logic, with high
+performers (>80) receiving significantly higher bonuses than their colleagues.
+3c. Summarise & Arrange
+training_by_dept <- df %>%
+ group_by(Department) %>%
+ summarise(Total_TrainingHours = sum(TrainingHours, na.rm = TRUE)) %>%
+ arrange(desc(Total_TrainingHours))
+knitr::kable(training_by_dept, caption = "Total Training Hours by Department
+(Sorted)")
+Total Training Hours by Department (Sorted)
+Department Total_TrainingHours
+IT 14437
+Marketing 10644
+Sales 10357
+Finance 5240
+HR 4878
+Here is a summary of the Total Training Hours by Department:
+Key Findings: * Highest Training Hours: The IT department leads significantly with 14,437
+total training hours. * Middle Tier: Marketing (10,644 hours) and Sales (10,357 hours)
+have very similar totals, ranking second and third respectively. * Lowest Training Hours:
+The HR department has the fewest total training hours at 4,878, followed closely by
+Finance at 5,240.
+Overall Takeaway: There is a large disparity in training hours across departments. The IT
+department has nearly three times as many total training hours as the HR department. The
+top three departments (IT, Marketing, and Sales) account for the vast majority of the
+organization’s total training time, suggesting a heavy focus on technical and revenue-
+generating roles.
+4. Data Visualization
+4a. Histogram of Salary
+## 4a. Histogram with Normal Distribution Curve
+ggplot(df, aes(x = Salary)) +
+ geom_histogram(aes(y = ..density..),
+ bins = 30,
+ fill = "skyblue",
+
+
+
+## Page 15
+
+ color = "black",
+ alpha = 0.8) +
+ geom_density(color = "blue", size = 1) +
+ stat_function(fun = dnorm,
+ args = list(mean = mean(df$Salary, na.rm = TRUE),
+ sd = sd(df$Salary, na.rm = TRUE)),
+ color = "red",
+ size = 1,
+ linetype = "dashed") +
+ geom_vline(aes(xintercept = mean(Salary, na.rm = TRUE)),
+ color = "darkgreen",
+ linetype = "dashed",
+ size = 1) +
+ labs(title = "Distribution of Employee Salary with Normal Curve",
+ x = "Salary ($)",
+ y = "Density") +
+ theme_minimal()
+Overview This plot visualizes the distribution of employee salaries to determine if the data
+follows a normal (bell-shaped) distribution. This is a crucial step for validating the
+assumptions required for many statistical tests (like the t-tests and ANOVA requested in
+your assignment).
+Key Visual Elements * Blue Bars (Histogram): These represent the actual
+frequency/density of salaries in the dataset. The data is concentrated between $60,000
+
+
+
+## Page 16
+
+and $100,000. * Solid Blue Line (Kernel Density Estimate): This smooth curve represents
+the actual shape of your data’s distribution. * Dashed Red Line (Theoretical Normal
+Curve): This represents a perfect normal distribution calculated using the mean and
+standard deviation of your salary data. * Dashed Green Line (Mean): This vertical line
+marks the average salary (approximately $80,000), which aligns perfectly with the peak of
+the distribution.
+Interpretation * Normality: The solid blue line (actual data) and the dashed red line
+(theoretical normal curve) overlap very closely. This indicates that the Salary variable is
+approximately normally distributed. * Symmetry: The distribution is fairly symmetric
+around the mean (the green line), with tails tapering off evenly on both sides (though there
+is a very slight skew to the right, towards higher salaries).
+4b. Boxplot of Salary by Department
+ggplot(df, aes(x = Department, y = Salary, fill = Department)) +
+ geom_boxplot(alpha = 0.7) +
+ labs(title = "Salary Distribution Across Departments", x = "Department", y
+= "Salary ($)") +
+ theme_minimal() +
+ theme(legend.position = "none")
+Key Observations:
+
+
+
+## Page 17
+
+ • Highest Salaries (IT & Finance): The IT department appears to have the highest
+ overall salary distribution, with the highest median salary (the thick black line inside
+ the box) situated above $80,000. The Finance department also shows a high
+ median salary, comparable to IT, though its overall range is slightly lower.
+ • Lowest Salaries (HR): The HR department has the lowest salary distribution among
+ the five groups. Its median salary is noticeably lower than the others, hovering
+ around $70,000, and the bulk of its salaries (the box) are concentrated in the
+ $60,000–$75,000 range.
+ • Middle Range (Marketing & Sales): Marketing and Sales departments have very
+ similar salary distributions. Their medians are close to each other (around $75,000–
+ $80,000), and their interquartile ranges (the colored boxes) overlap significantly.
+ • Variability and Outliers:
+ o All departments show a significant range in salaries, indicated by the length
+ of the boxes and whiskers.
+ o There are visible outliers (black dots) at the top end of the salary scale for
+ almost every department (Finance, HR, IT, Marketing, and Sales), indicating
+ that a few employees in each department earn significantly more than their
+ peers (likely exceeding $100,000).
+ o The HR department shows a particularly long lower whisker, suggesting
+ some employees earn significantly less than the majority of their department
+ (down to around $40,000).
+Conclusion: The plot clearly visualizes a disparity in pay across departments, with
+technical and financial roles (IT, Finance) generally commanding higher salaries than
+support or operational roles (HR, Sales, Marketing).
+4c. Scatter Plot with Trend Line
+ggplot(df, aes(x = Experience, y = PerformanceScore, color = Department)) +
+ geom_point(alpha = 0.6, size = 2) +
+ geom_smooth(method = "lm", se = FALSE, color = "black", linetype = "dashed")
+ +
+ labs(title = "Experience vs. Performance Score by Department",
+ x = "Years of Experience", y = "Performance Score") +
+ theme_minimal()
+
+
+
+## Page 18
+
+Based on the scatter plot titled “Experience vs. Performance Score by Department,” here
+is a summary of the visualization:
+Overview This plot visualizes the relationship between an employee’s Years of
+Experience (x-axis) and their Performance Score (y-axis), with data points colored by
+Department (Finance, HR, IT, Marketing, Sales).
+Key Observations
+ 1. Weak Correlation (The Trend Line):
+ o The dashed black line represents the linear regression trend. It is nearly flat
+ (horizontal), hovering around a performance score of roughly 70-72.
+ o Interpretation: This suggests there is little to no correlation between years
+ of experience and performance score. Generally, having more experience
+ does not automatically lead to a higher performance score in this dataset.
+ 2. Wide Variability:
+ o The data points are widely scattered across the entire graph.
+ o There are employees with 0-2 years of experience who have very high
+ performance scores (near 100).
+ o Conversely, there are employees with 15-20 years of experience who have
+ low performance scores (around 40-50).
+ 3. Departmental Distribution:
+
+
+
+## Page 19
+
+ o The colors (representing departments) are mixed throughout the plot. No
+ single department dominates the “high performance” or “high experience”
+ areas exclusively.
+ o However, IT (teal/green) and Finance (pink/salmon) points appear frequently
+ in the upper ranges of performance scores, while HR (olive green) seems to
+ have a cluster of lower performance scores in the middle experience range.
+4d. Stacked Bar Chart
+ggplot(df, aes(x = Department, fill = Gender)) +
+ geom_bar(position = "stack") +
+ labs(title = "Gender Distribution within Each Department", x = "Department",
+ y = "Count") +
+ theme_minimal() +
+ scale_fill_brewer(palette = "Pastel1")
+Overview The chart visualizes the count of male and female employees across five
+different departments (Finance, HR, IT, Marketing, and Sales).
+Key Observations
+ 1. Male Dominance Across All Departments:
+ o Consistent with the overall dataset statistics (55.6% Male vs. 44.4% Female),
+ every department has more male employees (blue bars) than female
+ employees (pink bars).
+
+
+
+## Page 20
+
+ 2. Department Size (Total Headcount):
+ o Sales and IT are the largest departments, with total employee counts
+ reaching approximately 250 and 240, respectively.
+ o Finance appears to be the smallest department, with a total count of around
+ 150 employees.
+ 3. Gender Balance by Department:
+ o Sales & IT: These departments show a more pronounced gender gap, with
+ the male segment (blue) being visibly larger than the female segment (pink).
+ o HR & Marketing: While males still outnumber females, the distribution
+ appears more balanced compared to Sales and IT, with the blue and pink
+ sections being closer in size.
+Conclusion The visualization confirms that the organization has a male-majority workforce
+across all functions, with the most significant headcount concentrated in the Sales and IT
+departments.
+5. Hypothesis Testing
+5a. One-Sample t-test (Average Salary)
+# Hypotheses:
+# H0: The mean salary of the dataset is equal to $75,000 (mu = 75000).
+# H1: The mean salary of the dataset is significantly different from $75,000
+(mu != 75000).
+t_test_salary <- t.test(df$Salary, mu = 75000)
+print(t_test_salary)
+ One Sample t-test
+data: df$Salary
+t = 5.3658, df = 999, p-value = 1.002e-07
+alternative hypothesis: true mean is not equal to 75000
+95 percent confidence interval:
+ 76340.67 77886.63
+sample estimates:
+mean of x
+ 77113.65
+Summary of One-Sample t-test Results (Section 5a)
+Hypotheses: - H₀: The mean salary equals $75,000 (μ = 75,000) - H₁: The mean salary is
+significantly different from $75,000 (μ ≠ 75,000)
+
+
+
+## Page 21
+
+Test Results: - t-statistic: 5.3658 - Degrees of freedom: 999 - p-value: 1.002 × 10⁻⁷
+(0.0000001002) - Sample mean salary: $77,113.65 - 95% Confidence Interval:
+[$76,340.67, $77,886.63]
+Conclusion: Since the p-value (1.002e-07) is much less than 0.05, we reject the null
+hypothesis at the 5% significance level.
+Interpretation in Context: There is strong statistical evidence that the average salary in
+the dataset is significantly different from $75,000. The sample mean of $77,113.65 is
+approximately $2,114 higher than the claimed $75,000. The 95% confidence interval
+indicates we can be 95% confident that the true population mean salary falls between
+$76,340.67 and $77,886.63, which does not include $75,000.
+For your assignment write-up: The HR department’s claim that the average salary is
+$75,000 is not supported by the data.
+5b. Independent Two-Sample t-test (Gender Pay Gap)
+# Hypotheses:
+# H0: There is no difference in mean salary between Male and Female employees.
+# H1: There is a statistically significant difference in mean salary between
+genders.
+# Check assumption of equal variances using Levene's Test
+levene_test <- leveneTest(Salary ~ Gender, data = df)
+print(levene_test)
+Levene's Test for Homogeneity of Variance (center = median)
+ Df F value Pr(>F)
+group 1 0.018 0.8934
+ 998
+# Conduct t-test (Assuming Levene's p-value < 0.05, we use Welch's t-test: va
+r.equal = FALSE)
+t_test_gender <- t.test(Salary ~ Gender, data = df, var.equal = FALSE)
+print(t_test_gender)
+ Welch Two Sample t-test
+data: Salary by Gender
+t = -3.9832, df = 941.35, p-value = 7.324e-05
+alternative hypothesis: true difference in means between group Female and gro
+up Male is not equal to 0
+95 percent confidence interval:
+ -4689.350 -1593.734
+sample estimates:
+mean in group Female mean in group Male
+ 75366.95 78508.49
+
+
+
+## Page 22
+
+Summary of Gender Pay Gap Analysis (Section 5b)
+Levene’s Test for Homogeneity of Variance:
+ • F-value: 0.018
+ • p-value: 0.8934
+ • Interpretation: Since p > 0.05, we fail to reject the null hypothesis, indicating that
+ the variances of salaries between male and female employees are equal
+ (homogeneous). This satisfies the assumption of equal variances.
+Welch Two-Sample t-test Results:
+ • t-statistic: -3.9832
+ • Degrees of freedom: 941.35
+ • p-value: 7.324 × 10⁻⁵ (0.00007324)
+ • Mean Female Salary: $75,366.95
+ • Mean Male Salary: $78,508.49
+ • Difference: $3,141.54 (males earn more)
+ • 95% Confidence Interval: [-$4,689.35, -$1,593.73]
+Conclusion:
+Since the p-value (0.00007324) is much less than 0.05, we reject the null hypothesis.
+There is statistically significant evidence of a gender pay gap in this dataset. Male
+employees earn significantly more than female employees, with an average difference of
+approximately $3,142. The 95% confidence interval indicates that the true difference in
+population means falls between $1,594 and $4,689, with males earning more.
+In context: The data provides strong evidence of a gender pay disparity, with male
+employees earning significantly higher salaries than their female counterparts in this
+organization.
+6. Analysis of Variance (ANOVA)
+6a. One-Way ANOVA
+# H0: Mean PerformanceScore is the same across all 5 departments.
+# H1: At least one department has a different mean PerformanceScore.
+anova_model <- aov(PerformanceScore ~ Department, data = df)
+summary(anova_model)
+ Df Sum Sq Mean Sq F value Pr(>F)
+Department 4 19702 4926 45.05 <2e-16 ***
+Residuals 995 108780 109
+---
+Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+
+
+## Page 23
+
+Summary of One-Way ANOVA Results
+Purpose: Testing whether mean PerformanceScore differs significantly across the five
+departments (Finance, HR, IT, Marketing, and Sales).
+ANOVA Table Results:
+Between Groups (Department): - Degrees of Freedom: 4 (5 departments - 1) - Sum of
+Squares: 19,702 - Mean Square: 4,926
+Within Groups (Residuals): - Degrees of Freedom: 995 (1000 observations - 5
+departments) - Sum of Squares: 108,780 - Mean Square: 109
+Test Statistics:
+ • F-statistic: 45.05
+ • p-value: < 2 × 10⁻¹⁶ (essentially 0)
+ • Significance Level: *** (highly significant at p < 0.001)
+Conclusion:
+Since the p-value (< 2e-16) is much less than 0.05, we reject the null hypothesis. There
+is extremely strong statistical evidence that at least one department has a significantly
+different mean PerformanceScore compared to the others.
+The F-value of 45.05 indicates that the variation between departments is about 45 times
+larger than the variation within departments, suggesting that department membership has
+a substantial effect on employee performance scores.
+Next Step: Since the ANOVA is highly significant, you should proceed with Tukey’s HSD
+post-hoc test to identify which specific department pairs differ significantly from each
+other.
+6b. Assumption Checks
+# Extract residuals
+residuals_anova <- resid(anova_model)
+# 1. Normality of Residuals (Shapiro-Wilk)
+shapiro_test <- shapiro.test(residuals_anova)
+print(shapiro_test)
+ Shapiro-Wilk normality test
+data: residuals_anova
+W = 0.99844, p-value = 0.5176
+
+
+
+## Page 24
+
+# 2. Homogeneity of Variances (Bartlett's Test)
+bartlett_test <- bartlett.test(PerformanceScore ~ Department, data = df)
+print(bartlett_test)
+ Bartlett test of homogeneity of variances
+data: PerformanceScore by Department
+Bartlett's K-squared = 3.8757, df = 4, p-value = 0.4231
+Summary of ANOVA Assumption Tests
+1. Shapiro-Wilk Normality Test
+Purpose: Tests whether the residuals from the ANOVA model are normally distributed.
+Results: - W statistic: 0.99844 - p-value: 0.5176
+Interpretation: - Since p-value (0.5176) > 0.05, we fail to reject the null hypothesis -
+Conclusion: The residuals are normally distributed ✓ - The assumption of normality is
+satisfied
+2. Bartlett Test of Homogeneity of Variances
+Purpose: Tests whether the variances of PerformanceScore are equal across all five
+departments.
+Results: - Bartlett’s K-squared: 3.8757 - Degrees of freedom: 4 - p-value: 0.4231
+Interpretation: - Since p-value (0.4231) > 0.05, we fail to reject the null hypothesis -
+Conclusion: The variances are homogeneous (equal) across departments ✓ - The
+assumption of homogeneity of variances is satisfied
+Overall Assessment:
+ Both ANOVA assumptions are met! 1. ✓ Normality of residuals 2. ✓ Homogeneity of
+variances
+This validates that the One-Way ANOVA results are reliable and the F-test is appropriate
+for this data. You can proceed with confidence to interpret the ANOVA results and perform
+the Tukey HSD post-hoc test.
+6c. Tukey’s HSD Post-Hoc Test
+# Only perform if ANOVA p-value < 0.05
+if(summary(anova_model)[[1]][["Pr(>F)"]][1] < 0.05) {
+
+
+
+## Page 25
+
+ tukey_hsd <- TukeyHSD(anova_model)
+ print(tukey_hsd)
+ plot(tukey_hsd, las = 1, col = "brown")
+} else {
+ cat("ANOVA is not significant at 0.05 level. Post-hoc test is not required.
+")
+}
+ Tukey multiple comparisons of means
+ 95% family-wise confidence level
+Fit: aov(formula = PerformanceScore ~ Department, data = df)
+$Department
+ diff lwr upr p adj
+HR-Finance -2.810894 -6.101965 0.4801772 0.1350203
+IT-Finance 9.816575 6.806381 12.8267692 0.0000000
+Marketing-Finance 5.547667 2.443957 8.6513782 0.0000119
+Sales-Finance 1.204607 -1.765252 4.1744656 0.8021447
+IT-HR 12.627469 9.689631 15.5653070 0.0000000
+Marketing-HR 8.358561 5.324975 11.3921473 0.0000000
+Sales-HR 4.015501 1.119005 6.9119960 0.0015068
+Marketing-IT -4.268908 -6.995217 -1.5425978 0.0001995
+Sales-IT -8.611968 -11.184867 -6.0390698 0.0000000
+Sales-Marketing -4.343061 -7.024769 -1.6613528 0.0001041
+
+
+
+## Page 26
+
+Summary of Tukey’s HSD Post-Hoc Test Results (Section 6c)
+Since the One-Way ANOVA was highly significant (p < 2e-16), the Tukey HSD post-hoc test
+was conducted to identify which specific department pairs have significantly different
+mean PerformanceScores.
+Significant Differences (p < 0.05):
+Highly Significant Differences (p ≈ 0.0000): - IT vs Finance - IT employees perform
+significantly better - IT vs HR - IT employees perform significantly better
+- Marketing vs HR - Marketing employees perform significantly better - Sales vs IT - Sales
+employees perform significantly worse than IT
+Other Significant Differences: - Marketing vs Finance (p = 0.0000119) - Sales vs HR (p =
+0.0015068) - Marketing vs IT (p = 0.0001995) - Sales vs Marketing (p = 0.0001041)
+NOT Significant (p > 0.05):
+ • HR vs Finance (p = 0.1350203) - No significant difference
+ • Sales vs Finance (p = 0.8021447) - No significant difference
+Key Findings:
+ 1. IT Department has significantly higher performance scores compared to Finance,
+ HR, and Marketing
+ 2. HR Department has significantly lower performance scores compared to IT,
+ Marketing, and Sales
+ 3. Finance and HR are statistically similar in performance
+ 4. Sales and Finance are statistically similar in performance
+For your assignment interpretation: The post-hoc analysis reveals that the significant
+ANOVA result is driven primarily by the superior performance of the IT department and the
+lower performance of the HR department compared to other departments.
+7. Chi-Square Test
+7a & 7b. Contingency Table and Chi-Square Test
+# H0: Gender and Department are independent (no association).
+# H1: There is a significant association between Gender and Department.
+# Contingency Table
+cont_table <- table(df$Gender, df$Department)
+print(cont_table)
+ Finance HR IT Marketing Sales
+ Female 62 63 110 90 119
+ Male 83 94 128 114 137
+
+
+
+## Page 27
+
+# Chi-Square Test
+chi_sq_test <- chisq.test(cont_table)
+print(chi_sq_test)
+ Pearson's Chi-squared test
+data: cont_table
+X-squared = 2.0952, df = 4, p-value = 0.7183
+Summary of Chi-Square Test Results (Section 7)
+Contingency Table - Gender Distribution by Department:
+Department Female Male
+Finance 62 83
+HR 63 94
+IT 110 128
+Marketing 90 114
+Sales 119 137
+Pearson’s Chi-Squared Test Results:
+ • Test Statistic (χ²): 2.0952
+ • Degrees of Freedom (df): 4
+ • p-value: 0.7183
+Hypotheses:
+ • H₀: Gender and Department are independent (no association)
+ • H₁: There is a significant association between Gender and Department
+Conclusion:
+Since the p-value (0.7183) is much greater than 0.05, we fail to reject the null
+hypothesis at the 5% significance level.
+Interpretation in Context: There is no statistically significant association between an
+employee’s gender and the department they work in. The distribution of males and females
+across the five departments (Finance, HR, IT, Marketing, and Sales) appears to be
+independent, suggesting that gender does not influence departmental assignment in this
+organization.
+The very high p-value (0.7183) indicates that any observed differences in gender
+distribution across departments are likely due to random chance rather than a systematic
+pattern.
+
+
+
+## Page 28
+
+7c. Expected Frequencies and Interpretation
+print("Expected Frequencies:")
+[1] "Expected Frequencies:"
+print(chi_sq_test$expected)
+ Finance HR IT Marketing Sales
+ Female 64.38 69.708 105.672 90.576 113.664
+ Male 80.62 87.292 132.328 113.424 142.336
+Summary of Expected Frequencies (Section 7c)
+Expected Frequencies Table:
+The table shows the expected counts for each Gender-Department combination if there
+were no association between gender and department (i.e., if they were independent).
+Department Finance HR IT Marketing Sales
+Female 64.38 69.71 105.67 90.58 113.66
+Male 80.62 87.29 132.33 113.42 142.34
+Assumption Check:
+ Assumption Met: All expected frequencies are well above 5 (the minimum threshold
+is 64.38).
+Chi-Square Test Assumption: - The rule of thumb requires that all expected frequencies
+should be ≥ 5 (or at least 80% of cells ≥ 5, with none < 1) - Since the smallest expected
+frequency is 64.38, the assumption is satisfied - This validates that the Chi-Square test
+results are reliable and appropriate
+Interpretation:
+Given that: - The Chi-Square test p-value was 0.7183 (from your earlier output) - The
+assumptions are met (all expected frequencies > 5)
+Conclusion: There is no significant association between Gender and Department (p =
+0.7183 > 0.05). The distribution of males and females across departments is independent,
+meaning gender does not influence which department an employee works in at this
+organization.
+
+
+
+## Page 29
+
+8. Regression Analysis and Diagnostics
+8a. Model Building
+# Predict Salary using Experience, TrainingHours, and PerformanceScore
+reg_model <- lm(Salary ~ Experience + TrainingHours + PerformanceScore, data
+= df)
+8b. Model Interpretation
+summary(reg_model)
+Call:
+lm(formula = Salary ~ Experience + TrainingHours + PerformanceScore,
+ data = df)
+Residuals:
+ Min 1Q Median 3Q Max
+-26305.2 -7053.2 53.6 6447.4 30314.0
+Coefficients:
+ Estimate Std. Error t value Pr(>|t|)
+(Intercept) 39719.84 2077.37 19.120 <2e-16 ***
+Experience 1727.68 76.49 22.588 <2e-16 ***
+TrainingHours -27.93 22.57 -1.237 0.216
+PerformanceScore 340.21 34.89 9.752 <2e-16 ***
+---
+Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+Residual standard error: 9600 on 996 degrees of freedom
+Multiple R-squared: 0.4078, Adjusted R-squared: 0.406
+F-statistic: 228.7 on 3 and 996 DF, p-value: < 2.2e-16
+Summary of Expected Frequencies (Section 7c)
+Expected Frequencies Table:
+The table shows the expected counts for each Gender-Department combination if there
+were no association between gender and department (i.e., if they were independent).
+Department Finance HR IT Marketing Sales
+Female 64.38 69.71 105.67 90.58 113.66
+Male 80.62 87.29 132.33 113.42 142.34
+Assumption Check:
+ Assumption Met: All expected frequencies are well above 5 (the minimum threshold
+is 64.38).
+
+
+
+## Page 30
+
+Chi-Square Test Assumption: - The rule of thumb requires that all expected frequencies
+should be ≥ 5 (or at least 80% of cells ≥ 5, with none < 1) - Since the smallest expected
+frequency is 64.38, the assumption is satisfied - This validates that the Chi-Square test
+results are reliable and appropriate
+Interpretation:
+Given that: - The Chi-Square test p-value was 0.7183 (from your earlier output) - The
+assumptions are met (all expected frequencies > 5)
+Conclusion: There is no significant association between Gender and Department (p =
+0.7183 > 0.05). The distribution of males and females across departments is independent,
+meaning gender does not influence which department an employee works in at this
+organization.
+8c. Diagnostics
+par(mfrow = c(2, 2))
+plot(reg_model)
+par(mfrow = c(1, 1)) # Reset plotting area
+Summary of Regression Diagnostic Plots (Section 8c)
+The four diagnostic plots assess whether the assumptions of the multiple linear regression
+model are met:
+
+
+
+## Page 31
+
+1. Residuals vs Fitted (Top Left)
+Purpose: Checks for linearity and homoscedasticity (constant variance)
+Observations: - Residuals are randomly scattered around the horizontal line at 0 -
+No clear pattern or curvature detected - Spread appears relatively constant across
+fitted values - Conclusion: Both linearity and homoscedasticity assumptions are
+satisfied
+2. Normal Q-Q Plot (Top Right)
+Purpose: Checks for normality of residuals
+Observations: - Points closely follow the diagonal dashed reference line - Minimal
+deviation at the tails - Conclusion: Residuals are approximately normally distributed ✓
+3. Scale-Location Plot (Bottom Left)
+Purpose: Further assessment of homoscedasticity (equal variance)
+Observations: - The red smoothed line is relatively flat and horizontal - Points are
+randomly scattered without a funnel pattern - Conclusion: Homoscedasticity
+assumption is met ✓
+4. Residuals vs Leverage (Bottom Right)
+Purpose: Identifies influential outliers using Cook’s distance
+Observations: - Most points fall within the Cook’s distance boundaries (dashed red
+lines) - A few points (labeled 1960, 687, 2) show slightly higher leverage but remain
+within acceptable limits - No extreme outliers beyond the Cook’s distance threshold -
+Conclusion: No highly influential outliers that would severely distort the model
+Overall Assessment:
+ All regression assumptions are satisfied: 1. ✓ Linearity 2. ✓ Normality of residuals 3.
+✓ Homoscedasticity (constant variance) 4. ✓ No influential outliers
+The linear regression model is appropriate and reliable for this dataset.
+
+
+
+## Page 32
+
+8d. Multicollinearity (VIF)
+vif_values <- vif(reg_model)
+print(vif_values)
+ Experience TrainingHours PerformanceScore
+ 1.012048 1.695848 1.696735
+Summary of Variance Inflation Factor (VIF) Results (Section 8d)
+VIF Values:
+Predictor VIF Value
+Experience 1.012
+TrainingHours 1.696
+PerformanceScore 1.697
+Interpretation:
+All VIF values are well below the threshold of 5 (or even the more conservative threshold
+of 10), indicating that multicollinearity is NOT a concern in this regression model.
+Individual Interpretations:
+ 1. Experience (VIF = 1.01):
+ o Almost perfect independence from other predictors
+ o This variable shares virtually no variance with TrainingHours or
+ PerformanceScore
+ 2. TrainingHours (VIF = 1.70):
+ o Only about 41% of its variance is explained by the other predictors
+ o Very low multicollinearity
+ 3. PerformanceScore (VIF = 1.70):
+ o Only about 41% of its variance is explained by the other predictors
+ o Very low multicollinearity
+Conclusion for Your Assignment:
+ Multicollinearity is NOT an issue in this model. All three predictors (Experience,
+TrainingHours, and PerformanceScore) are sufficiently independent of each other. This
+means:
+ • The regression coefficients are stable and reliable
+ • The standard errors are not inflated due to correlated predictors
+
+
+
+## Page 33
+
+ • We can confidently interpret each predictor’s individual contribution to explaining
+ Salary variation
+This validates the integrity of your multiple linear regression model.
+
+
